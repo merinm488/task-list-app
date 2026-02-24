@@ -1,0 +1,342 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <!--
+    ===================================
+    META TAGS - Basic Page Configuration
+    ===================================
+    - charset: Ensures we can display special characters correctly
+    - viewport: Makes the page responsive on mobile devices
+    - description: Helps search engines understand what this page is about
+    -->
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <meta name="description" content="A simple to-do app with cloud storage via TextDB">
+    <title>To-Do List</title>
+
+    <!--
+    ===================================
+    EXTERNAL RESOURCES
+    ===================================
+    - Lucide Icons: A beautiful icon library (like Font Awesome but lighter)
+      We load it from CDN (Content Delivery Network) so we don't need to download it
+    -->
+    <script src="https://unpkg.com/lucide@latest"></script>
+
+    <!-- Our custom styles -->
+    <link rel="stylesheet" href="styles.css">
+</head>
+<body>
+    <!--
+    ===================================
+    WELCOME SCREEN
+    ===================================
+    -->
+    <div id="welcome-screen" class="welcome-screen">
+        <!-- Settings button for welcome page -->
+        <div class="welcome-settings">
+            <div class="settings-wrapper">
+                <button id="settings-btn-welcome" class="settings-btn" onclick="toggleSettingsMenu('welcome')">
+                    <i data-lucide="settings"></i>
+                </button>
+                <div id="settings-menu-welcome" class="settings-menu">
+                    <button class="settings-option" onclick="setTheme('light')">
+                        <i data-lucide="sun"></i>
+                        Light
+                    </button>
+                    <button class="settings-option" onclick="setTheme('dark')">
+                        <i data-lucide="moon"></i>
+                        Dark
+                    </button>
+                    <button class="settings-option" onclick="setTheme('ocean')">
+                        <i data-lucide="waves"></i>
+                        Ocean
+                    </button>
+                    <button class="settings-option" onclick="setTheme('sunset')">
+                        <i data-lucide="sunset"></i>
+                        Sunset
+                    </button>
+                </div>
+            </div>
+        </div>
+
+        <div class="welcome-content">
+            <div class="welcome-icon">
+                <i data-lucide="list-checks"></i>
+            </div>
+            <h1>Welcome to To-Do List</h1>
+            <p class="welcome-subtitle">Create a new list or open an existing one</p>
+
+            <form id="welcome-form" class="welcome-form">
+                <div class="form-group">
+                    <label for="list-name">Give your list a name</label>
+                    <input
+                        type="text"
+                        id="list-name"
+                        placeholder="e.g., My Shopping List, Work Tasks, Family Chores..."
+                        required
+                        autocomplete="off"
+                    >
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-large">
+                    <i data-lucide="arrow-right"></i>
+                    Open My List
+                </button>
+            </form>
+
+            <div class="welcome-divider">
+                <span>or</span>
+            </div>
+
+            <div class="welcome-join">
+                <label for="join-link">Already have a shared link?</label>
+                <div class="join-input-group">
+                    <input
+                        type="text"
+                        id="join-link"
+                        placeholder="Paste your link here..."
+                    >
+                    <button type="button" id="join-btn" class="btn btn-primary">
+                        <i data-lucide="arrow-right"></i>
+                        Open
+                    </button>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <!--
+    ===================================
+    MAIN APP CONTAINER
+    ===================================
+    - Contains the actual to-do app
+    - Hidden until user enters a list name
+    - .container: Centers content and limits width for readability
+    -->
+    <div id="app-container" class="container" style="display: none;">
+
+        <!--
+        ===================================
+        HEADER SECTION
+        ===================================
+        - Contains app title and settings button
+        -->
+        <header class="header">
+            <h1>Task List</h1>
+            <div class="settings-wrapper">
+                <button id="settings-btn-app" class="settings-btn" onclick="toggleSettingsMenu('app')">
+                    <i data-lucide="settings"></i>
+                </button>
+                <div id="settings-menu-app" class="settings-menu">
+                    <button class="settings-option" onclick="setTheme('light')">
+                        <i data-lucide="sun"></i>
+                        Light
+                    </button>
+                    <button class="settings-option" onclick="setTheme('dark')">
+                        <i data-lucide="moon"></i>
+                        Dark
+                    </button>
+                    <button class="settings-option" onclick="setTheme('ocean')">
+                        <i data-lucide="waves"></i>
+                        Ocean
+                    </button>
+                    <button class="settings-option" onclick="setTheme('sunset')">
+                        <i data-lucide="sunset"></i>
+                        Sunset
+                    </button>
+                </div>
+            </div>
+        </header>
+
+        <!--
+        ===================================
+        URL SHARING INFO
+        ===================================
+        -->
+        <div class="share-info">
+            <p>Share this list: <code id="share-url"></code></p>
+            <button id="copy-url-btn" class="copy-btn" title="Copy URL">
+                <i data-lucide="copy"></i>
+            </button>
+        </div>
+
+        <!--
+        ===================================
+        NAVIGATION TABS
+        ===================================
+        - Switch between Add Task and Task List views
+        -->
+        <div class="nav-tabs">
+            <button id="nav-add" class="nav-tab active" onclick="showView('add')">
+                <i data-lucide="plus-circle"></i>
+                Add Task
+            </button>
+            <button id="nav-list" class="nav-tab" onclick="showView('list')">
+                <i data-lucide="list-checks"></i>
+                Task List
+                <span id="task-count" class="task-count">0</span>
+            </button>
+        </div>
+
+        <!--
+        ===================================
+        ADD TASK VIEW
+        ===================================
+        -->
+        <div id="add-view" class="view">
+            <form id="todo-form" class="todo-form">
+                <div class="form-group">
+                    <label for="todo-title">Title</label>
+                    <input
+                        type="text"
+                        id="todo-title"
+                        name="title"
+                        placeholder="Enter your task..."
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="todo-description">Description (optional)</label>
+                    <textarea
+                        id="todo-description"
+                        name="description"
+                        placeholder="Add more details about this task..."
+                        rows="2"
+                    ></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="todo-date">Due Date</label>
+                        <input
+                            type="date"
+                            id="todo-date"
+                            name="dueDate"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="todo-priority">Priority</label>
+                        <select id="todo-priority" name="priority">
+                            <option value="low">Low</option>
+                            <option value="medium" selected>Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <button type="submit" class="btn btn-primary btn-large">
+                    <i data-lucide="plus"></i>
+                    Add Task
+                </button>
+            </form>
+        </div>
+
+        <!--
+        ===================================
+        TASK LIST VIEW
+        ===================================
+        -->
+        <div id="list-view" class="view" style="display: none;">
+            <!--
+            Empty state - shown when there are no to-dos
+            -->
+            <div id="empty-state" class="empty-state" style="display: none;">
+                <i data-lucide="clipboard-list" class="empty-icon"></i>
+                <p>No tasks yet!</p>
+                <button class="btn btn-primary" onclick="showView('add')">
+                    <i data-lucide="plus"></i>
+                    Add Your First Task
+                </button>
+            </div>
+
+            <!--
+            TO-DO LIST
+            -->
+            <div id="todo-list" class="todo-list">
+            </div>
+        </div>
+    </div>
+
+    <!--
+    ===================================
+    EDIT MODAL
+    ===================================
+    - A popup dialog for editing existing to-dos
+    - Hidden by default, shown when user clicks "Edit"
+    - Pre-filled with the current to-do data
+    -->
+    <div id="edit-modal" class="modal">
+        <div class="modal-content">
+            <div class="modal-header">
+                <h2>Edit Task</h2>
+                <button id="close-modal" class="close-btn">
+                    <i data-lucide="x"></i>
+                </button>
+            </div>
+            <form id="edit-form" class="todo-form">
+                <!-- Hidden input to store the ID of the to-do being edited -->
+                <input type="hidden" id="edit-id">
+
+                <div class="form-group">
+                    <label for="edit-title">Task Title</label>
+                    <input
+                        type="text"
+                        id="edit-title"
+                        required
+                    >
+                </div>
+
+                <div class="form-group">
+                    <label for="edit-description">Description</label>
+                    <textarea
+                        id="edit-description"
+                        rows="2"
+                    ></textarea>
+                </div>
+
+                <div class="form-row">
+                    <div class="form-group">
+                        <label for="edit-date">Due Date</label>
+                        <input
+                            type="date"
+                            id="edit-date"
+                        >
+                    </div>
+
+                    <div class="form-group">
+                        <label for="edit-priority">Priority</label>
+                        <select id="edit-priority">
+                            <option value="low">Low</option>
+                            <option value="medium">Medium</option>
+                            <option value="high">High</option>
+                        </select>
+                    </div>
+                </div>
+
+                <div class="modal-actions">
+                    <button type="button" id="cancel-edit" class="btn btn-secondary">
+                        Cancel
+                    </button>
+                    <button type="submit" class="btn btn-primary">
+                        <i data-lucide="check"></i>
+                        Save Changes
+                    </button>
+                </div>
+            </form>
+        </div>
+    </div>
+
+    <!--
+    ===================================
+    JAVASCRIPT
+    ===================================
+    - Our application logic
+    - Loaded at the end so HTML elements exist first
+    - defer: Ensures script runs after HTML is parsed
+    -->
+    <script src="app.js"></script>
+</body>
+</html>
