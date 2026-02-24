@@ -10,7 +10,7 @@
  */
 
 // Import the TextDB library
-import { setup, load, save, getId, setId, generateId, slugify, updateUrl } from './lib/textdb.js';
+import { setup, load, save, getId, setId, generateId, slugify, updateUrl } from './lib/textdbV1.js';
 
 /**
  * ===================================
