@@ -29,92 +29,13 @@
 <body>
     <!--
     ===================================
-    WELCOME SCREEN
-    ===================================
-    -->
-    <div id="welcome-screen" class="welcome-screen">
-        <!-- Settings button for welcome page -->
-        <div class="welcome-settings">
-            <div class="settings-wrapper">
-                <button id="settings-btn-welcome" class="settings-btn" onclick="toggleSettingsMenu('welcome')">
-                    <i data-lucide="settings"></i>
-                </button>
-                <div id="settings-menu-welcome" class="settings-menu">
-                    <button class="settings-option" onclick="setTheme('light')">
-                        <i data-lucide="sun"></i>
-                        Light
-                    </button>
-                    <button class="settings-option" onclick="setTheme('dark')">
-                        <i data-lucide="moon"></i>
-                        Dark
-                    </button>
-                    <button class="settings-option" onclick="setTheme('ocean')">
-                        <i data-lucide="waves"></i>
-                        Ocean
-                    </button>
-                    <button class="settings-option" onclick="setTheme('sunset')">
-                        <i data-lucide="sunset"></i>
-                        Sunset
-                    </button>
-                </div>
-            </div>
-        </div>
-
-        <div class="welcome-content">
-            <div class="welcome-icon">
-                <i data-lucide="list-checks"></i>
-            </div>
-            <h1>Welcome to To-Do List</h1>
-            <p class="welcome-subtitle">Create a new list or open an existing one</p>
-
-            <form id="welcome-form" class="welcome-form">
-                <div class="form-group">
-                    <label for="list-name">Give your list a name</label>
-                    <input
-                        type="text"
-                        id="list-name"
-                        placeholder="e.g., My Shopping List, Work Tasks, Family Chores..."
-                        required
-                        autocomplete="off"
-                    >
-                </div>
-
-                <button type="submit" class="btn btn-primary btn-large">
-                    <i data-lucide="arrow-right"></i>
-                    Open My List
-                </button>
-            </form>
-
-            <div class="welcome-divider">
-                <span>or</span>
-            </div>
-
-            <div class="welcome-join">
-                <label for="join-link">Already have a shared link?</label>
-                <div class="join-input-group">
-                    <input
-                        type="text"
-                        id="join-link"
-                        placeholder="Paste your link here..."
-                    >
-                    <button type="button" id="join-btn" class="btn btn-primary">
-                        <i data-lucide="arrow-right"></i>
-                        Open
-                    </button>
-                </div>
-            </div>
-        </div>
-    </div>
-
-    <!--
-    ===================================
     MAIN APP CONTAINER
     ===================================
     - Contains the actual to-do app
-    - Hidden until user enters a list name
+    - Auto-generates a key on first load if not present in URL
     - .container: Centers content and limits width for readability
     -->
-    <div id="app-container" class="container" style="display: none;">
+    <div id="app-container" class="container">
 
         <!--
         ===================================
@@ -148,18 +69,6 @@
                 </div>
             </div>
         </header>
-
-        <!--
-        ===================================
-        URL SHARING INFO
-        ===================================
-        -->
-        <div class="share-info">
-            <p>Share this list: <code id="share-url"></code></p>
-            <button id="copy-url-btn" class="copy-btn" title="Copy URL">
-                <i data-lucide="copy"></i>
-            </button>
-        </div>
 
         <!--
         ===================================
@@ -335,8 +244,8 @@
     ===================================
     - Our application logic
     - Loaded at the end so HTML elements exist first
-    - defer: Ensures script runs after HTML is parsed
+    - type="module": Enables ES module imports
     -->
-    <script src="app.js"></script>
+    <script type="module" src="app.js"></script>
 </body>
 </html>

@@ -4,31 +4,19 @@
  * ===================================
  *
  * This file contains ALL the JavaScript logic for our to-do application.
- * It handles:
- * 1. Reading the ID from URL query string
- * 2. Loading/saving data to TextDB
- * 3. CRUD operations (Create, Read, Update, Delete)
- * 4. Theme toggling (light/dark mode)
- * 5. User interface updates
+ * It uses the TextDB library for data persistence.
  *
  * Read through the comments to understand each part!
  */
+
+// Import the TextDB library
+import { setup, load, save, getId, setId, generateId, slugify, updateUrl } from './lib/textdb.js';
 
 /**
  * ===================================
  * SECTION 1: GLOBAL STATE & CONFIGURATION
  * ===================================
- *
- * Global variables that the entire app needs access to.
- * These are defined at the top so they're available everywhere.
  */
-
-// The TextDB API base URL - all our data goes through here
-const TEXTDB_API = 'https://textdb.dev/api/data';
-
-// The unique ID for this to-do list (from URL or generated)
-// This is THE KEY that makes sharing work!
-let listId = null;
 
 // Our local copy of the to-dos array
 // We keep this in sync with TextDB
@@ -52,8 +40,6 @@ const todoDateInput = document.getElementById('todo-date');
 const todoPriorityInput = document.getElementById('todo-priority');
 const todoListContainer = document.getElementById('todo-list');
 const emptyStateElement = document.getElementById('empty-state');
-const shareUrlElement = document.getElementById('share-url');
-const copyUrlBtn = document.getElementById('copy-url-btn');
 const editModal = document.getElementById('edit-modal');
 const editForm = document.getElementById('edit-form');
 const editIdInput = document.getElementById('edit-id');
@@ -63,14 +49,6 @@ const editDateInput = document.getElementById('edit-date');
 const editPriorityInput = document.getElementById('edit-priority');
 const closeModalBtn = document.getElementById('close-modal');
 const cancelEditBtn = document.getElementById('cancel-edit');
-
-// Welcome screen elements
-const welcomeScreen = document.getElementById('welcome-screen');
-const welcomeForm = document.getElementById('welcome-form');
-const listNameInput = document.getElementById('list-name');
-const appContainer = document.getElementById('app-container');
-const joinLinkInput = document.getElementById('join-link');
-const joinBtn = document.getElementById('join-btn');
 
 // View elements
 const addView = document.getElementById('add-view');
@@ -82,177 +60,29 @@ const taskCount = document.getElementById('task-count');
 
 /**
  * ===================================
- * SECTION 3: URL QUERY STRING HANDLING
+ * SECTION 3: TEXTDB HELPER FUNCTIONS
  * ===================================
  *
- * THE CORE CONCEPT OF THIS PROJECT!
- *
- * What is a Query String?
- * - It's the part of the URL after the "?"
- * - Example: in "mysite.com?page=2&color=blue"
- *   The query string is "?page=2&color=blue"
- * - It contains key-value pairs separated by "&"
- *
- * Why use it here?
- * - The "id" in the URL becomes our database key
- * - Different URL = different to-do list
- * - Sharing the URL shares the data!
- *
- * URLSearchParams is a built-in browser tool to parse query strings
+ * Helper functions that wrap the TextDB library for this app's specific needs.
  */
-
-/**
- * Check if there's a list ID in the URL
- * Returns the ID if found, null otherwise
- */
-function getListIdFromUrl() {
-    const urlParams = new URLSearchParams(window.location.search);
-    const id = urlParams.get('id');
-
-    if (id) {
-        console.log('Found list ID in URL:', id);
-        return id;
-    }
-
-    return null;  // No ID - show welcome screen
-}
-
-/**
- * Convert a user-friendly list name to a URL-safe ID
- *
- * Examples:
- * - "My Shopping List" → "my-shopping-list"
- * - "Work Tasks!" → "work-tasks"
- * - "Family Chores 2024" → "family-chores-2024"
- *
- * This makes the URL readable and easy to share!
- */
-function listNameToId(name) {
-    return name
-        .toLowerCase()                    // Convert to lowercase
-        .trim()                           // Remove leading/trailing spaces
-        .replace(/[^a-z0-9\s-]/g, '')     // Remove special characters (keep letters, numbers, spaces, hyphens)
-        .replace(/\s+/g, '-')             // Replace spaces with hyphens
-        .replace(/-+/g, '-')              // Replace multiple hyphens with single hyphen
-        .replace(/^-|-$/g, '');           // Remove leading/trailing hyphens
-}
-
-/**
- * Generate a short random ID (fallback for empty names)
- */
-function generateUniqueId() {
-    // Generate a short random string (8 characters)
-    const array = new Uint8Array(4);
-    crypto.getRandomValues(array);
-    return Array.from(array, b => b.toString(16).padStart(2, '0')).join('');
-}
-
-
-/**
- * ===================================
- * SECTION 4: TEXTDB API INTEGRATION
- * ===================================
- *
- * This is how we talk to TextDB - our "database in the cloud".
- *
- * What is an API?
- * - API = Application Programming Interface
- * - It's a way for different programs to talk to each other
- * - TextDB's API accepts HTTP requests and returns data
- *
- * We use the fetch() function to make HTTP requests.
- * fetch() returns a Promise - we use async/await to handle it cleanly.
- *
- * ASYNC/AWAIT EXPLAINED:
- * - async: Marks a function as asynchronous (it can use await)
- * - await: Pauses the function until a Promise resolves
- * - This makes async code read like sync code!
- */
-
-/**
- * Load todos from TextDB
- *
- * This function:
- * 1. Makes a GET request to TextDB
- * 2. Parses the JSON response
- * 3. Returns the todos array (or empty array if nothing exists)
- */
-async function loadTodosFromTextDB() {
-    try {
-        // fetch() makes an HTTP request
-        // We're asking TextDB for data under our listId
-        const response = await fetch(`${TEXTDB_API}/${listId}`);
-
-        // Check if the request was successful
-        // HTTP status 200 = OK, 404 = Not Found
-        if (response.status === 404) {
-            // No data yet - this is a new list
-            console.log('No existing data found - starting fresh');
-            return [];
-        }
-
-        if (!response.ok) {
-            // Some other error occurred
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        // Parse the JSON response into a JavaScript object
-        const data = await response.json();
-        console.log('Loaded data from TextDB:', data);
-
-        // Return the todos array, or empty array if structure is unexpected
-        return data.todos || [];
-
-    } catch (error) {
-        // If anything goes wrong, log it and return empty array
-        console.error('Error loading from TextDB:', error);
-        return [];
-    }
-}
 
 /**
  * Save todos to TextDB
- *
- * This function:
- * 1. Wraps our todos in an object
- * 2. Converts to JSON
- * 3. Sends a POST request to TextDB
- *
- * @param {Array} todosArray - The array of todo objects to save
+ * Wraps todos in our app's data structure before saving
  */
 async function saveTodosToTextDB(todosArray) {
-    try {
-        // Prepare the data structure
-        // We wrap todos in an object in case we want to add more data later
-        const dataToSave = {
-            todos: todosArray,
-            lastUpdated: new Date().toISOString()
-        };
+    const dataToSave = {
+        todos: todosArray,
+        lastUpdated: new Date().toISOString()
+    };
 
-        // fetch() with options for a POST request
-        const response = await fetch(`${TEXTDB_API}/${listId}`, {
-            method: 'POST',  // POST means we're sending data
-            headers: {
-                // Headers tell the server what kind of data we're sending
-                'Content-Type': 'application/json'
-            },
-            // body is the actual data we're sending
-            // JSON.stringify() converts JavaScript object to JSON string
-            body: JSON.stringify(dataToSave)
-        });
+    const success = await save(dataToSave);
 
-        if (!response.ok) {
-            throw new Error(`HTTP error! status: ${response.status}`);
-        }
-
-        console.log('Successfully saved to TextDB');
-        return true;
-
-    } catch (error) {
-        console.error('Error saving to TextDB:', error);
+    if (!success) {
         showToast('Failed to save changes. Please try again.', 'error');
-        return false;
     }
+
+    return success;
 }
 
 
@@ -276,7 +106,7 @@ async function saveTodosToTextDB(todosArray) {
 async function addTodo(title, description, dueDate, priority) {
     // Create a new todo object
     const newTodo = {
-        id: generateUniqueId(),          // Unique ID for this specific todo
+        id: generateId(),                // Unique ID for this specific todo
         title: title,
         description: description || '',  // Empty string if no description
         dueDate: dueDate || null,        // null if no date provided
@@ -641,8 +471,11 @@ function showView(view) {
     lucide.createIcons();
 }
 
-// Make showView available globally for onclick handlers
+// Make functions available globally for onclick handlers
 window.showView = showView;
+window.toggleTodo = toggleTodo;
+window.openEditModal = openEditModal;
+window.deleteTodo = deleteTodo;
 
 
 /**
@@ -686,29 +519,6 @@ function showToast(message, type = 'success') {
         toast.remove();
     }, 3000);
 }
-
-/**
- * Copy the share URL to clipboard
- */
-async function copyShareUrl() {
-    const url = window.location.href;
-
-    try {
-        // Modern clipboard API
-        await navigator.clipboard.writeText(url);
-        showToast('URL copied to clipboard!', 'success');
-    } catch (err) {
-        // Fallback for older browsers
-        const textArea = document.createElement('textarea');
-        textArea.value = url;
-        document.body.appendChild(textArea);
-        textArea.select();
-        document.execCommand('copy');
-        document.body.removeChild(textArea);
-        showToast('URL copied to clipboard!', 'success');
-    }
-}
-
 
 /**
  * ===================================
@@ -773,9 +583,6 @@ document.addEventListener('click', (e) => {
     }
 });
 
-// Copy URL button
-copyUrlBtn.addEventListener('click', copyShareUrl);
-
 // Close modal buttons
 closeModalBtn.addEventListener('click', closeEditModal);
 cancelEditBtn.addEventListener('click', closeEditModal);
@@ -804,53 +611,6 @@ document.addEventListener('keydown', (e) => {
  * It sets everything up and gets the app ready to use.
  */
 
-/**
- * Show the welcome screen (no list selected)
- */
-function showWelcomeScreen() {
-    welcomeScreen.style.display = 'flex';
-    appContainer.style.display = 'none';
-    document.body.classList.remove('has-list');
-
-    // Focus on the input
-    setTimeout(() => listNameInput.focus(), 100);
-}
-
-/**
- * Show the main app (list selected)
- */
-function showApp() {
-    welcomeScreen.style.display = 'none';
-    appContainer.style.display = 'block';
-    document.body.classList.add('has-list');
-}
-
-/**
- * Navigate to a list by ID
- * This updates the URL and loads the list
- */
-function navigateToList(id) {
-    // Update the URL
-    const newUrl = `${window.location.origin}${window.location.pathname}?id=${encodeURIComponent(id)}`;
-    window.history.pushState({}, '', newUrl);
-
-    // Set the list ID
-    listId = id;
-
-    // Show the app
-    showApp();
-
-    // Update share URL display
-    shareUrlElement.textContent = window.location.href;
-
-    // Load todos
-    loadTodosFromTextDB().then(loadedTodos => {
-        todos = loadedTodos;
-        renderTodos();
-        console.log('List loaded:', listId, 'Todos:', todos.length);
-    });
-}
-
 // Main initialization function
 async function init() {
     console.log('Initializing To-Do App...');
@@ -861,98 +621,16 @@ async function init() {
     // 2. Initialize Lucide icons
     lucide.createIcons();
 
-    // 3. Check if there's a list ID in the URL
-    const existingId = getListIdFromUrl();
+    // 3. Initialize TextDB and load data
+    const { id, data } = await setup();
+    console.log('TextDB initialized with ID:', id);
 
-    if (existingId) {
-        // List ID exists - show the app
-        listId = existingId;
-        showApp();
-        shareUrlElement.textContent = window.location.href;
+    // 4. Load todos from data (or empty array if new)
+    todos = data?.todos || [];
+    renderTodos();
 
-        // Load todos
-        todos = await loadTodosFromTextDB();
-        renderTodos();
-
-        console.log('App initialized with existing list:', listId);
-    } else {
-        // No list ID - show welcome screen
-        showWelcomeScreen();
-        console.log('Showing welcome screen');
-    }
+    console.log('App initialized. Todos:', todos.length);
 }
-
-// Welcome form submission - user enters a list name
-welcomeForm.addEventListener('submit', (e) => {
-    e.preventDefault();
-
-    const listName = listNameInput.value.trim();
-
-    if (!listName) {
-        showToast('Please enter a name for your list', 'error');
-        return;
-    }
-
-    // Convert name to URL-safe ID
-    let id = listNameToId(listName);
-
-    // If the name resulted in empty ID, generate a random one
-    if (!id) {
-        id = generateUniqueId();
-    }
-
-    console.log('Creating/opening list:', id, '(from name:', listName + ')');
-
-    // Navigate to the list
-    navigateToList(id);
-
-    showToast(`Opened "${listName}"`, 'success');
-});
-
-// Join button - user pastes a shared link
-joinBtn.addEventListener('click', () => {
-    const pastedLink = joinLinkInput.value.trim();
-
-    if (!pastedLink) {
-        showToast('Please paste a link', 'error');
-        return;
-    }
-
-    // Extract the ID from the pasted URL
-    // It could be a full URL like "https://site.com/?id=my-list" or just "?id=my-list"
-    let id = null;
-
-    try {
-        // Try to parse as a full URL
-        const url = new URL(pastedLink);
-        id = url.searchParams.get('id');
-    } catch (e) {
-        // Not a full URL - try to extract from query string
-        if (pastedLink.includes('id=')) {
-            const match = pastedLink.match(/id=([^&]+)/);
-            if (match) {
-                id = decodeURIComponent(match[1]);
-            }
-        }
-    }
-
-    if (!id) {
-        showToast('Could not find a list ID in that link', 'error');
-        return;
-    }
-
-    console.log('Joining list from link:', id);
-
-    // Navigate to the list
-    navigateToList(id);
-});
-
-// Also allow pressing Enter in the join input
-joinLinkInput.addEventListener('keypress', (e) => {
-    if (e.key === 'Enter') {
-        joinBtn.click();
-    }
-});
 
 // Run initialization when DOM is ready
 document.addEventListener('DOMContentLoaded', init);

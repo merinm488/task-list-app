@@ -60,7 +60,7 @@ await fetch('https://textdb.dev/api/data/your-list-id', {
 
 - **HTML5** - Structure
 - **CSS3** - Styling with CSS variables for theming
-- **JavaScript (ES6+)** - Application logic
+- **JavaScript (ES6+)** - Application logic with ES modules
 - **TextDB** - Cloud data storage
 - **Lucide Icons** - Beautiful SVG icons
 
@@ -70,9 +70,36 @@ await fetch('https://textdb.dev/api/data/your-list-id', {
 todo-app/
 ├── index.html      # Main HTML structure
 ├── styles.css      # All styling including 4 themes
-├── app.js          # Application logic & TextDB integration
+├── app.js          # Application logic
+├── lib/
+│   └── textdb.js   # Reusable TextDB library
 └── README.md       # This file
 ```
+
+## Running Locally
+
+1. Clone the repository:
+   ```bash
+   git clone https://github.com/merinm488/todo-app.git
+   cd todo-app
+   ```
+
+2. Start a local server:
+   ```bash
+   python3 -m http.server 8000
+   ```
+
+3. Open in browser: `http://localhost:8000`
+
+## TextDB Library
+
+This app uses a custom TextDB library (`lib/textdb.js`) for data persistence. The library provides a simple API for:
+
+- `setup()` - Initialize and load data
+- `save(data)` - Save data to TextDB
+- `load()` - Load data from TextDB
+- `generateId()` - Generate random IDs
+- `slugify(name)` - Convert names to URL-safe slugs
 
 ## Themes
 

@@ -424,6 +424,11 @@ textarea::placeholder {
     color: var(--text-secondary);
 }
 
+/* Calendar icon in date inputs - dark mode */
+body.dark-mode input[type="date"]::-webkit-calendar-picker-indicator {
+    filter: invert(1);
+}
+
 /*
 ===================================
 BUTTONS
