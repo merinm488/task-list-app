@@ -76,21 +76,6 @@ todo-app/
 └── README.md       # This file
 ```
 
-## Running Locally
-
-1. Clone the repository:
-   ```bash
-   git clone https://github.com/merinm488/todo-app.git
-   cd todo-app
-   ```
-
-2. Start a local server:
-   ```bash
-   python3 -m http.server 8000
-   ```
-
-3. Open in browser: `http://localhost:8000`
-
 ## TextDB Library
 
 This app uses a custom TextDB library (`lib/textdb.js`) for data persistence. The library provides a simple API for:
