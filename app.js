@@ -9,8 +9,21 @@
  * Read through the comments to understand each part!
  */
 
-// Import the TextDB library
-import { setup, load, save, getId, setId, generateId, slugify, updateUrl } from './lib/textdbV1.js';
+// Import the TextDB library (internal ES6 module)
+import { setup, load, save, getId, setId, generateId, slugify, updateUrl } from 'https://merinm488.github.io/packages/textdb/textdbV1.js';
+
+// Import Day.js (external ES6 module) for date formatting
+import dayjs from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.10/+esm';
+import relativeTime from 'https://cdn.jsdelivr.net/npm/dayjs@1.11.10/plugin/relativeTime/+esm';
+
+// Import SortableJS (external ES6 module) for drag/drop reordering
+import Sortable from 'https://cdn.jsdelivr.net/npm/sortablejs@1.15.0/+esm';
+
+// Import Tippy.js (external ES6 module) for tooltips
+import tippy from 'https://cdn.jsdelivr.net/npm/tippy.js@6/+esm';
+
+// Configure Day.js with relative time plugin
+dayjs.extend(relativeTime);
 
 /**
  * ===================================
@@ -191,14 +204,34 @@ function createTodoElement(todo) {
     div.className = `todo-item ${todo.completed ? 'completed' : ''}`;
     div.dataset.id = todo.id;  // Store ID for easy lookup
 
-    // Format the due date for display
+    // Format the due date for display using Day.js (external ES6 module)
     let dateDisplay = '';
+    let dateClass = '';
     if (todo.dueDate) {
-        const date = new Date(todo.dueDate);
-        dateDisplay = date.toLocaleDateString('en-US', {
-            month: 'short',
-            day: 'numeric'
-        });
+        const dueDay = dayjs(todo.dueDate);
+        const today = dayjs().startOf('day');
+        const diffDays = dueDay.diff(today, 'day');
+
+        // Use relative time for dates within a week, otherwise show formatted date
+        if (diffDays === 0) {
+            dateDisplay = 'Today';
+            dateClass = 'date-today';
+        } else if (diffDays === 1) {
+            dateDisplay = 'Tomorrow';
+            dateClass = 'date-tomorrow';
+        } else if (diffDays === -1) {
+            dateDisplay = 'Yesterday';
+            dateClass = 'date-overdue';
+        } else if (diffDays < -1) {
+            dateDisplay = dueDay.fromNow(); // e.g., "2 days ago"
+            dateClass = 'date-overdue';
+        } else if (diffDays <= 7) {
+            dateDisplay = dueDay.format('dddd'); // e.g., "Friday"
+            dateClass = 'date-this-week';
+        } else {
+            dateDisplay = dueDay.format('MMM D'); // e.g., "Jan 15"
+            dateClass = 'date-future';
+        }
     }
 
     // Build the HTML
@@ -215,7 +248,7 @@ function createTodoElement(todo) {
             ${todo.description ? `<span class="todo-description">${escapeHtml(todo.description)}</span>` : ''}
             <div class="todo-meta">
                 ${dateDisplay ? `
-                    <span class="todo-date">
+                    <span class="todo-date ${dateClass}">
                         <i data-lucide="calendar"></i>
                         ${dateDisplay}
                     </span>
@@ -629,7 +662,92 @@ async function init() {
     todos = data?.todos || [];
     renderTodos();
 
+    // 5. Initialize SortableJS (external ES6 module) for drag/drop reordering
+    initSortable();
+
+    // 6. Initialize Tippy.js (external ES6 module) for tooltips
+    initTooltips();
+
     console.log('App initialized. Todos:', todos.length);
+}
+
+/**
+ * Initialize SortableJS for drag/drop task reordering
+ * Uses external ES6 module: sortablejs
+ */
+function initSortable() {
+    const todoListContainer = document.getElementById('todo-list');
+
+    if (todoListContainer) {
+        new Sortable(todoListContainer, {
+            animation: 150, // Animation duration in ms
+            ghostClass: 'sortable-ghost', // Class for the placeholder (hidden)
+            chosenClass: 'sortable-chosen', // Class for the chosen item
+            dragClass: 'sortable-drag', // Class for the dragging item
+            handle: '.todo-content', // Only drag by the content area
+            filter: '.btn-icon', // Don't drag when clicking buttons
+            forceFallback: true, // Use custom drag element (better mobile support)
+            fallbackTolerance: 3, // Ignore small movements
+            delay: 150, // Small delay for mobile (long-press to start drag)
+            delayOnTouchOnly: true, // Only apply delay on touch devices
+
+            onEnd: async function(evt) {
+                // Only process if the position actually changed
+                if (evt.oldIndex !== evt.newIndex) {
+                    // Reorder the todos array to match the new DOM order
+                    const movedTodo = todos.splice(evt.oldIndex, 1)[0];
+                    todos.splice(evt.newIndex, 0, movedTodo);
+
+                    // Save the new order to TextDB
+                    await saveTodosToTextDB(todos);
+
+                    showToast('Task order updated', 'success');
+                }
+            }
+        });
+    }
+}
+
+/**
+ * Initialize Tippy.js for tooltips
+ * Uses external ES6 module: tippy.js
+ */
+function initTooltips() {
+    // Default options for all tooltips
+    const defaultOptions = {
+        theme: 'light-border',
+        animation: 'shift-away',
+        arrow: true,
+        delay: [100, 0], // Small delay on show, none on hide
+        touch: ['hold', 500], // On mobile: tap and hold to show (500ms)
+    };
+
+    // Initialize all tooltips with data-tippy-content attribute
+    tippy('[data-tippy-content]', defaultOptions);
+
+    // Settings button tooltip
+    tippy('#settings-btn-app', {
+        content: 'Change theme',
+        placement: 'bottom',
+        ...defaultOptions
+    });
+
+    // Navigation tabs
+    tippy('#nav-add', {
+        content: 'Create a new task',
+        placement: 'bottom',
+        ...defaultOptions
+    });
+
+    tippy('#nav-list', {
+        content: 'View all tasks',
+        placement: 'bottom',
+        ...defaultOptions
+    });
+
+    // Info icons with detailed tooltips (these use data-tippy-content in HTML)
+    // Initialize any dynamically added info icons
+    tippy('.info-icon', defaultOptions);
 }
 
 // Run initialization when DOM is ready

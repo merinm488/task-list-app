@@ -20,8 +20,10 @@
     ===================================
     - Lucide Icons: A beautiful icon library (like Font Awesome but lighter)
       We load it from CDN (Content Delivery Network) so we don't need to download it
+    - Tippy.js CSS: Styles for tooltips (external ES6 module)
     -->
     <script src="https://unpkg.com/lucide@latest"></script>
+    <link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/tippy.js@6/dist/tippy.css">
 
     <!-- Our custom styles -->
     <link rel="stylesheet" href="styles.css">
@@ -107,7 +109,12 @@
                 </div>
 
                 <div class="form-group">
-                    <label for="todo-description">Description (optional)</label>
+                    <label for="todo-description">
+                        Description (optional)
+                        <span class="info-icon" data-tippy-content="Add notes, links, or subtasks to help you remember details">
+                            <i data-lucide="info"></i>
+                        </span>
+                    </label>
                     <textarea
                         id="todo-description"
                         name="description"
@@ -118,7 +125,12 @@
 
                 <div class="form-row">
                     <div class="form-group">
-                        <label for="todo-date">Due Date</label>
+                        <label for="todo-date">
+                            Due Date
+                            <span class="info-icon" data-tippy-content="Tasks are sorted by due date. Overdue tasks appear in red.">
+                                <i data-lucide="info"></i>
+                            </span>
+                        </label>
                         <input
                             type="date"
                             id="todo-date"
@@ -127,7 +139,12 @@
                     </div>
 
                     <div class="form-group">
-                        <label for="todo-priority">Priority</label>
+                        <label for="todo-priority">
+                            Priority
+                            <span class="info-icon" data-tippy-content="🟢 Low = No rush&#10;🟡 Medium = Normal&#10;🔴 High = Urgent">
+                                <i data-lucide="info"></i>
+                            </span>
+                        </label>
                         <select id="todo-priority" name="priority">
                             <option value="low">Low</option>
                             <option value="medium" selected>Medium</option>
